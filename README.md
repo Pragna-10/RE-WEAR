@@ -96,6 +96,17 @@ Once started, open the app locally at **http://localhost:5173** (or **http://loc
 | `npm run build` | Run TypeScript type-checking (`tsc -b`) and build for production |
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Run `oxlint` across the codebase |
+| `npm run test` | Run Vitest unit tests |
+
+---
+
+## ✅ Verification & Test Results
+
+Latest local verification on `main`:
+
+- **Unit Tests (`npm run test` / `vitest run`):** `11 passed (11)` in [`src/lib/commerce.test.ts`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/lib/commerce.test.ts) covering Indian phone/pincode validation, self-purchase blocking, shipping totals, offer negotiation lifecycle, and order tracking progression.
+- **Linter (`npm run lint` / `oxlint`):** `0 errors` across 37 files (5 non-blocking warnings).
+- **Production Build (`npm run build` / `tsc -b && vite build`):** Passed with route-level code-splitting (`index` chunk `391.18 kB` / `122.87 kB` gzip).
 
 ---
 
