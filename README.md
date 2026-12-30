@@ -78,6 +78,8 @@ npm install
 npm run dev
 ```
 
+Once started, open the app locally at **http://localhost:5173** (or **http://localhost:5174** if port 5173 is in use).
+
 > **Windows PowerShell note:** If PowerShell blocks `npm.ps1` execution policies, use `npm.cmd install` and `npm.cmd run dev`.
 
 ### Available Scripts
