@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useStore } from '@/context/StoreContext'
 import { cn, formatRelativeTime } from '@/lib/utils'
+import { ReWearLogoMark } from '@/components/ui/BrandGraphics'
 
 const LOCATIONS = ['All India', 'Mumbai', 'Bengaluru', 'New Delhi', 'Hyderabad', 'Pune']
 
@@ -90,9 +91,7 @@ export function Navbar() {
         {/* Logo + Location */}
         <div className="flex items-center gap-4 shrink-0">
           <Link to="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#25352B] font-heading text-sm font-bold text-[#F8F7F3]">
-              R
-            </span>
+            <ReWearLogoMark className="h-8 w-8" />
             <span className="font-heading text-xl font-bold tracking-tight text-[#25352B]">
               ReWear
             </span>
