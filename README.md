@@ -1,61 +1,113 @@
-# ReWear — C2C Fashion Resale Marketplace (India)
+<div align="center">
 
-> **Tagline:** Fashion deserves a second life.
+# 🌿 ReWear — C2C Fashion Resale Marketplace
 
-ReWear is a responsive, mobile-first C2C fashion recommerce web application built for India (INR `₹`). It brings editorial fashion presentation together with structured condition transparency, direct buyer-seller price negotiation, AI-assisted listing creation, and end-to-end order tracking.
+**Fashion deserves a second life.**
+
+*A minimalist, mobile-first C2C fashion recommerce marketplace built for India (`₹` INR), combining editorial fashion discovery with condition transparency, direct price negotiation, AI-assisted listing creation, and end-to-end order tracking.*
+
+[![React](https://img.shields.io/badge/React-19-25352B?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-65765A?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-B97850?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Vite](https://img.shields.io/badge/Vite-8.x-25352B?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Supabase Ready](https://img.shields.io/badge/Supabase-Ready-65765A?style=flat-square&logo=supabase&logoColor=white)](https://github.com/Pragna-10/RE-WEAR/blob/main/supabase/migrations/001_initial_schema.sql)
+
+[Explore Features](#-core-screens--working-links) • [Tech Stack](#-tech-stack) • [Database Schema](#-database-schema--security) • [Run Locally](#-run-locally) • [Mobile Preview](#-mobile-preview) • [Demo Mode](#-demo-mode-vs-live-integrations)
+
+</div>
 
 ---
 
-## Tech Stack
+## ✨ Why ReWear?
 
-- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Lucide React, Framer Motion, Recharts
+Second-hand fashion often suffers from low buyer trust, cluttered UIs, and unstructured negotiation. **ReWear** brings the editorial clarity of modern fashion houses together with structured recommerce workflows:
+
+- **Condition Transparency System:** Every listing includes a 3-grade rating (`Like New`, `Good`, `Used`) plus a detailed breakdown of fabric, colour fading, stitching, sole wear, and disclosed defects.
+- **Direct Price Negotiation:** Built-in 1-to-1 chat with structured `Offer → Counteroffer → Accept/Decline` flows that link directly to checkout.
+- **Smart Seller AI:** Guided 5-step listing wizard with an integrated AI assistant for title optimization, category/brand extraction, description generation, comparable INR pricing, and missing-info checks.
+- **Zero-Friction Local Demo Mode:** Runs immediately with 22 seeded fashion products, 5 demo accounts, 5 conversations, 5 offers, and 5 tracked orders—no API keys required.
+
+---
+
+## 🧭 Core Screens & Working Links
+
+| Screen | Route | Description | Source |
+| :--- | :--- | :--- | :--- |
+| **Home / Discover** | `/` | Editorial hero, 6 category cards, Trending Now, Recently Listed, Best Deals, Popular Brands, location filter | [`HomePage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/HomePage.tsx) |
+| **Explore & Search** | `/explore` | Keyword/brand/category search, price slider, size/condition filters, sorting, active chips, recently viewed | [`ExplorePage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/ExplorePage.tsx) |
+| **Product Details** | `/product/:id` | Multi-image gallery, INR pricing & discount %, Condition Transparency Report, Seller Card, Buy/Chat/Wishlist | [`ProductDetailsPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/ProductDetailsPage.tsx) |
+| **Sell an Item + AI** | `/sell` | 5-step listing wizard (up to 8 photos, details, condition, pricing & 8% fee estimate, review) + Smart Seller AI | [`SellPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/SellPage.tsx) |
+| **Chat & Negotiation** | `/chat` | 1-to-1 messaging, unread badges, offer/counteroffer lifecycle, direct checkout link, report & block | [`ChatPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/ChatPage.tsx) |
+| **Checkout** | `/checkout/:productId` | Indian delivery address validation, shipping calculation, clearly labelled simulated demo payment | [`CheckoutPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/CheckoutPage.tsx) |
+| **Orders & Tracking** | `/orders`, `/orders/:orderId` | Buyer/seller order tabs, 5-step delivery timeline, demo status progression, buyer reviews | [`OrderTrackingPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/OrderTrackingPage.tsx) |
+| **Wishlist** | `/wishlist` | Saved items with graceful handling for sold/unavailable listings | [`WishlistPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/WishlistPage.tsx) |
+| **Profile & Analytics** | `/profile` | 1-click demo switcher, Seller Listings (`active`/`draft`/`paused`/`sold`), Recharts analytics, settings | [`ProfilePage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/ProfilePage.tsx) |
+| **Auth** | `/auth` | React Hook Form + Zod sign-in/registration + 1-click Demo Buyer & Seller login | [`AuthPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/AuthPage.tsx) |
+| **Help, Trust & Safety** | `/support` | Condition grading guide, 48-hour dispute assistance, safe communication rules | [`SupportPage.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/pages/SupportPage.tsx) |
+
+---
+
+## 🛠 Tech Stack
+
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router, Framer Motion, Lucide React
 - **Forms & Validation:** React Hook Form + Zod
-- **State & Persistence:** React Context + `localStorage` demo persistence + TanStack Query
-- **Backend / Database (Modular):** Supabase (PostgreSQL, Auth, Storage, Realtime) with full SQL schema & RLS policies in [`supabase/migrations/001_initial_schema.sql`](supabase/migrations/001_initial_schema.sql)
+- **Charts & Data:** Recharts, TanStack Query
+- **State & Persistence:** Modular React Context + `localStorage` persistence ([`StoreContext.tsx`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/context/StoreContext.tsx))
+- **AI Assistant:** Modular Smart Seller service with rule-based + catalog-comparison fallback ([`smartSellerAI.ts`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/services/smartSellerAI.ts))
+- **Backend (Optional):** Supabase (PostgreSQL, Auth, Storage, Realtime) via [`supabaseClient.ts`](https://github.com/Pragna-10/RE-WEAR/blob/main/src/services/supabaseClient.ts)
 
 ---
 
-## Getting Started
+## 🗄 Database Schema & Security
+
+The relational PostgreSQL schema and Row Level Security (RLS) policies are defined in [`supabase/migrations/001_initial_schema.sql`](https://github.com/Pragna-10/RE-WEAR/blob/main/supabase/migrations/001_initial_schema.sql):
+
+- **Core Entities:** `users`, `products`, `product_images`, `product_condition_reports`, `wishlists`
+- **Messaging & Offers:** `conversations`, `messages`, `offers`
+- **Commerce & Trust:** `orders`, `order_tracking`, `reviews`, `safety_reports`, `blocked_users`
+- **RLS Policies:** Sellers can only mutate their own listings; only conversation participants can read/send messages; only order participants can view order tracking.
+
+---
+
+## 🚀 Run Locally
 
 ```bash
-cd rewear
+git clone https://github.com/Pragna-10/RE-WEAR.git
+cd RE-WEAR
 npm install
 npm run dev
 ```
 
-To build for production:
+> **Windows PowerShell note:** If PowerShell blocks `npm.ps1` execution policies, use `npm.cmd install` and `npm.cmd run dev`.
 
-```bash
-npm run build
-```
+### Available Scripts
 
-### Environment Variables (Optional)
-
-Copy `.env.example` to `.env` if you want to connect a live Supabase project:
-
-```env
-VITE_SUPABASE_URL=your_supabase_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-If omitted, ReWear automatically runs in **Local Demo Mode** with 22 seeded fashion listings, 5 demo users, 5 conversations, 5 offers, and 5 orders persisted in `localStorage`.
+| Command | Purpose |
+| :--- | :--- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Run TypeScript type-checking (`tsc -b`) and build for production |
+| `npm run preview` | Preview the production build locally |
+| `npm run lint` | Run `oxlint` across the codebase |
 
 ---
 
-## Implemented Features
+## 📱 Mobile Preview
 
-1. **Home / Discover (`/`)**: Editorial hero, 6 category cards, Trending Now, Recently Listed, Best Deals, Recommended for You, Popular Brands, location selector, and live search suggestions.
-2. **Explore & Search (`/explore`)**: Search by keyword/brand/category, filter by category, condition (`LIKE_NEW`, `GOOD`, `USED`), max price, brand, size, sort by newest/popular/price, active filter chips, and recently viewed products.
-3. **Product Details (`/product/:id`)**: Multi-image gallery, INR pricing & verified discount %, full Condition Transparency Report (fabric, colour, stitching, sole, defects, defect photos), seller card, Buy Now, Chat/Offer, Wishlist, Share, and Report Listing.
-4. **Sell an Item (`/sell`) + Smart Seller AI**: 5-step listing wizard (Upload up to 8 photos with reorder & progress, Product Details, Condition & Defect Disclosure, Pricing with 8% fee & payout estimate, Review & Publish/Draft) paired with a modular Smart Seller AI panel (title, category, description, comparable pricing, missing-info checklist).
-5. **Chat & Price Negotiation (`/chat`)**: 1-to-1 messaging, unread indicators, Offer creation, Counteroffers, Accept/Reject, and direct Checkout link on accepted offers.
-6. **Checkout & Order Tracking (`/checkout/:productId`, `/orders`, `/orders/:orderId`)**: Indian delivery address validation, simulated demo payment flow, 5-step delivery timeline, seller tracking advancement, and buyer reviews.
-7. **Profiles, Seller Analytics & Trust/Safety (`/profile`, `/auth`, `/support`)**: 1-click Demo Sign-In, Seller Listings management (`active`, `draft`, `paused`, `sold`), Recharts analytics dashboard, Report Listing/Conversation/Order, Block User, and Help & Support.
+1. **Browser DevTools:** Open the app, press `F12` → `Ctrl + Shift + M` (Toggle Device Toolbar), and select **iPhone 14 Pro** or **Pixel 7** to test the mobile bottom navigation bar and 2-column grid.
+2. **Real Device on Same Wi-Fi:** Run `npm run dev -- --host` and open the printed **Network** URL on your phone.
 
 ---
 
-## Demo vs. Live Integrations
+## 🎭 Demo Mode vs. Live Integrations
 
-- **Authentication & Database:** Runs in Local Demo Mode with `localStorage` persistence unless `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are configured.
-- **Payments & Shipping:** Simulated Demo Payment Flow and Demo Tracking Controls; no real payment gateway or courier API is charged or invoked.
-- **Smart Seller AI:** Uses a deterministic rule-based heuristic + catalog comparison fallback when no external AI API key is configured.
+- **Auth & Database:** Runs in Local Demo Mode (`localStorage`) when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are not set in `.env` (see [`.env.example`](https://github.com/Pragna-10/RE-WEAR/blob/main/.env.example)).
+- **Payments & Shipping:** Uses a clearly labelled **Simulated Demo Payment Flow** and demo tracking controls—no real payment gateway or courier API is charged.
+- **Smart Seller AI:** Uses deterministic rule-based heuristics and comparable catalog listings when no external LLM API key is configured.
+
+---
+
+<div align="center">
+
+Built with care for circular fashion in India · [View Repository](https://github.com/Pragna-10/RE-WEAR)
+
+</div>
