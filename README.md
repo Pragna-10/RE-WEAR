@@ -18,6 +18,12 @@
 
 ---
 
+## 📌 About
+
+**ReWear** is a minimalist, mobile-first C2C fashion recommerce marketplace built for India (`₹` INR). It makes buying and selling pre-owned clothing, footwear, bags, watches, and vintage pieces as convenient, editorial, and trustworthy as shopping brand new—backed by transparent condition reports, direct INR price negotiation, AI-assisted listing creation, and end-to-end order tracking.
+
+---
+
 ## ✨ Why ReWear?
 
 Second-hand fashion often suffers from low buyer trust, cluttered UIs, and unstructured negotiation. **ReWear** brings the editorial clarity of modern fashion houses together with structured recommerce workflows:

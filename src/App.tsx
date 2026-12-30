@@ -14,6 +14,7 @@ import { WishlistPage } from '@/pages/WishlistPage'
 import { ProfilePage } from '@/pages/ProfilePage'
 import { AuthPage } from '@/pages/AuthPage'
 import { SupportPage } from '@/pages/SupportPage'
+import { AboutPage } from '@/pages/AboutPage'
 
 const queryClient = new QueryClient()
 
@@ -36,6 +37,7 @@ export function App() {
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/support" element={<SupportPage />} />
+              <Route path="/about" element={<AboutPage />} />
               <Route path="*" element={<HomePage />} />
             </Routes>
           </Layout>

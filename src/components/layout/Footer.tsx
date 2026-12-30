@@ -40,6 +40,7 @@ export function Footer() {
           <div>
             <h4 className="font-heading text-sm font-semibold text-[#20231F]">Trust & Support</h4>
             <ul className="mt-3 space-y-2 text-sm text-[#77776F]">
+              <li><Link to="/about" className="hover:text-[#25352B]">About ReWear</Link></li>
               <li><Link to="/support" className="hover:text-[#25352B]">Help & Support</Link></li>
               <li><Link to="/support#safety" className="hover:text-[#25352B]">Trust & Safety Policy</Link></li>
               <li><Link to="/support#disputes" className="hover:text-[#25352B]">Dispute Assistance</Link></li>
