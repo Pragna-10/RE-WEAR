@@ -8,7 +8,18 @@ import {
   DEMO_REVIEWS,
   DEMO_USERS,
 } from '@/data/seed'
+import { advanceOrderTracking, applyOfferAction } from '@/lib/commerce'
 import { generateId } from '@/lib/utils'
+import { isSupabaseConfigured, supabase } from '@/services/supabaseClient'
+import {
+  createSupabaseProduct,
+  fetchSupabaseProducts,
+  fetchSupabaseUserProfile,
+  signInWithSupabase,
+  signOutSupabase,
+  signUpWithSupabase,
+  updateSupabaseProductStatus,
+} from '@/services/supabaseService'
 import type {
   Address,
   AppNotification,
@@ -47,6 +58,7 @@ interface StoreState {
   blockedUsers: Record<string, string[]> // blockerId -> blockedId[]
   notifications: AppNotification[]
   selectedLocation: string
+  localPasswords?: Record<string, string>
 }
 
 function getInitialState(): StoreState {
@@ -121,9 +133,15 @@ interface StoreContextValue {
 
   // Auth
   loginDemoUser: (userId: string) => void
-  loginWithEmail: (email: string) => { ok: boolean; error?: string }
-  registerUser: (data: { name: string; email: string; city: string; role: User['role'] }) => User
-  logout: () => void
+  loginWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>
+  registerUser: (data: {
+    name: string
+    email: string
+    password: string
+    city: string
+    role: User['role']
+  }) => Promise<{ ok: boolean; error?: string; user?: User }>
+  logout: () => Promise<void>
   updateCurrentUser: (patch: Partial<User>) => void
   addSavedAddress: (addr: Omit<Address, 'id'>) => void
 
@@ -187,6 +205,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [state])
 
+  // Sync with Supabase when configured
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return
+    let active = true
+
+    const hydrate = async () => {
+      const [{ data: sessionData }, remoteProducts] = await Promise.all([
+        supabase!.auth.getSession(),
+        fetchSupabaseProducts(),
+      ])
+      if (!active) return
+
+      if (remoteProducts && remoteProducts.length > 0) {
+        setState((prev) => ({ ...prev, products: remoteProducts }))
+      }
+
+      const authUser = sessionData.session?.user
+      if (authUser) {
+        const profile = await fetchSupabaseUserProfile(authUser.id, authUser.email || '')
+        if (profile && active) {
+          setState((prev) => ({
+            ...prev,
+            users: prev.users.some((u) => u.id === profile.id)
+              ? prev.users.map((u) => (u.id === profile.id ? profile : u))
+              : [profile, ...prev.users],
+            currentUserId: profile.id,
+          }))
+        }
+      }
+    }
+
+    hydrate()
+
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!active) return
+      if (!session?.user) {
+        setState((prev) => ({ ...prev, currentUserId: null }))
+        return
+      }
+      const profile = await fetchSupabaseUserProfile(session.user.id, session.user.email || '')
+      if (profile && active) {
+        setState((prev) => ({
+          ...prev,
+          users: prev.users.some((u) => u.id === profile.id)
+            ? prev.users.map((u) => (u.id === profile.id ? profile : u))
+            : [profile, ...prev.users],
+          currentUserId: profile.id,
+        }))
+      }
+    })
+
+    return () => {
+      active = false
+      sub.subscription.unsubscribe()
+    }
+  }, [])
+
   const showToast = useCallback((message: string, type: 'success' | 'error' | 'info' = 'success') => {
     const id = generateId('toast')
     setToasts((prev) => [...prev, { id, message, type }])
@@ -216,23 +291,75 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   )
 
   const loginWithEmail = useCallback(
-    (email: string) => {
+    async (email: string, password: string): Promise<{ ok: boolean; error?: string }> => {
+      if (isSupabaseConfigured) {
+        const { user, error } = await signInWithSupabase(email, password)
+        if (error || !user) {
+          return { ok: false, error: error || 'Invalid email or password.' }
+        }
+        setState((prev) => ({
+          ...prev,
+          users: prev.users.some((u) => u.id === user.id)
+            ? prev.users
+            : [user, ...prev.users],
+          currentUserId: user.id,
+        }))
+        showToast(`Welcome back, ${user.name}!`)
+        return { ok: true }
+      }
+
       const found = state.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
       if (!found) {
         return {
           ok: false,
-          error: 'No account found with that email. Try one of the Demo accounts or register.',
+          error: 'No account found with that email. Try a Demo account or register.',
+        }
+      }
+      const expectedPassword = state.localPasswords?.[found.id] ?? (found.is_demo ? 'demo1234' : '')
+      if (!password || password !== expectedPassword) {
+        return {
+          ok: false,
+          error: found.is_demo
+            ? 'Incorrect password. Demo accounts use "demo1234" or 1-Click Demo Sign-In below.'
+            : 'Incorrect password.',
         }
       }
       setState((prev) => ({ ...prev, currentUserId: found.id }))
       showToast(`Welcome back, ${found.name}!`)
       return { ok: true }
     },
-    [state.users, showToast]
+    [state.users, state.localPasswords, showToast]
   )
 
   const registerUser = useCallback(
-    (data: { name: string; email: string; city: string; role: User['role'] }) => {
+    async (data: {
+      name: string
+      email: string
+      password: string
+      city: string
+      role: User['role']
+    }): Promise<{ ok: boolean; error?: string; user?: User }> => {
+      if (isSupabaseConfigured) {
+        const { user, error } = await signUpWithSupabase(data)
+        if (error || !user) {
+          return { ok: false, error: error || 'Could not create account.' }
+        }
+        setState((prev) => ({
+          ...prev,
+          users: [user, ...prev.users],
+          currentUserId: user.id,
+        }))
+        showToast(`Welcome to ReWear, ${user.name}!`)
+        return { ok: true, user }
+      }
+
+      const exists = state.users.some(
+        (u) => u.email.toLowerCase() === data.email.trim().toLowerCase()
+      )
+      if (exists) {
+        return { ok: false, error: 'An account with this email already exists.' }
+      }
+
       const newUser: User = {
         id: generateId('user'),
         name: data.name.trim(),
@@ -253,14 +380,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         users: [...prev.users, newUser],
         currentUserId: newUser.id,
+        localPasswords: {
+          ...(prev.localPasswords ?? {}),
+          [newUser.id]: data.password,
+        },
       }))
       showToast(`Welcome to ReWear, ${newUser.name}!`)
-      return newUser
+      return { ok: true, user: newUser }
     },
-    [showToast]
+    [state.users, showToast]
   )
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (isSupabaseConfigured) {
+      await signOutSupabase()
+    }
     setState((prev) => ({ ...prev, currentUserId: null }))
     showToast('Signed out', 'info')
   }, [showToast])
@@ -326,6 +460,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         products: [newProduct, ...prev.products],
       }))
+      if (isSupabaseConfigured) {
+        void createSupabaseProduct(productInput)
+      }
       showToast(
         newProduct.status === 'draft' ? 'Listing saved as draft' : 'Listing published to ReWear!'
       )
@@ -340,6 +477,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         products: prev.products.map((p) => (p.id === productId ? { ...p, status } : p)),
       }))
+      if (isSupabaseConfigured) {
+        void updateSupabaseProductStatus(productId, status)
+      }
       showToast(`Listing marked as ${status}`)
     },
     [showToast]
@@ -498,44 +638,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ) => {
       if (!state.currentUserId) return
       const actorId = state.currentUserId
-      let msgText = ''
-      setState((prev) => {
-        const updatedOffers = prev.offers.map((o) => {
-          if (o.id !== offerId) return o
-          if (action === 'accept') {
-            msgText = `Accepted the offer of ₹${o.amount.toLocaleString('en-IN')}. Ready for checkout.`
-            return { ...o, status: 'accepted' as const, last_actor_id: actorId }
-          }
-          if (action === 'reject') {
-            msgText = `Declined the offer of ₹${o.amount.toLocaleString('en-IN')}.`
-            return { ...o, status: 'rejected' as const, last_actor_id: actorId }
-          }
-          const nextAmt = counterAmount ?? o.amount
-          msgText = `Countered with ₹${nextAmt.toLocaleString('en-IN')}.`
-          return {
-            ...o,
-            amount: nextAmt,
-            status: 'countered' as const,
-            last_actor_id: actorId,
-          }
-        })
+      const target = state.offers.find((o) => o.id === offerId)
+      if (!target) return
 
-        const newMsg: Message = {
-          id: generateId('msg'),
-          conversation_id: conversationId,
-          sender_id: actorId,
-          message: msgText,
-          offer_id: offerId,
-          created_at: new Date().toISOString(),
-          read_at: null,
-        }
+      const result = applyOfferAction(target, actorId, action, counterAmount)
+      if (!result.ok || !result.offer || !result.messageText) {
+        showToast(result.error || 'Could not update offer', 'error')
+        return
+      }
 
-        return {
-          ...prev,
-          offers: updatedOffers,
-          messages: [...prev.messages, newMsg],
-        }
-      })
+      const newMsg: Message = {
+        id: generateId('msg'),
+        conversation_id: conversationId,
+        sender_id: actorId,
+        message: result.messageText,
+        offer_id: offerId,
+        created_at: new Date().toISOString(),
+        read_at: null,
+      }
+
+      setState((prev) => ({
+        ...prev,
+        offers: prev.offers.map((o) => (o.id === offerId ? result.offer! : o)),
+        messages: [...prev.messages, newMsg],
+      }))
       showToast(
         action === 'accept'
           ? 'Offer accepted!'
@@ -544,7 +670,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             : 'Counteroffer sent'
       )
     },
-    [state.currentUserId, showToast]
+    [state.currentUserId, state.offers, showToast]
   )
 
   const placeOrder = useCallback(
@@ -558,6 +684,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!state.currentUserId) return null
       const product = state.products.find((p) => p.id === params.productId)
       if (!product) return null
+      if (product.seller_id === state.currentUserId) {
+        showToast('You cannot purchase your own listing.', 'error')
+        return null
+      }
+      if (product.status !== 'active') {
+        showToast('This listing is no longer available.', 'error')
+        return null
+      }
 
       const orderId = `RW-${Math.floor(10500 + Math.random() * 89000)}`
       const nowIso = new Date().toISOString()
@@ -612,32 +746,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const advanceOrderStatus = useCallback(
     (orderId: string, nextStatus: OrderStatus, description: string) => {
-      const nowIso = new Date().toISOString()
+      const target = state.orders.find((o) => o.id === orderId)
+      if (!target) return
+      const res = advanceOrderTracking(target, nextStatus, description)
+      if (!res.ok || !res.order) {
+        showToast(res.error || 'Invalid order status transition', 'error')
+        return
+      }
       setState((prev) => ({
         ...prev,
-        orders: prev.orders.map((o) => {
-          if (o.id !== orderId) return o
-          return {
-            ...o,
-            order_status: nextStatus,
-            delivery_estimate:
-              nextStatus === 'delivered' ? 'Delivered' : o.delivery_estimate,
-            tracking: [
-              ...o.tracking,
-              {
-                id: generateId('trk'),
-                order_id: orderId,
-                status: nextStatus,
-                description,
-                timestamp: nowIso,
-              },
-            ],
-          }
-        }),
+        orders: prev.orders.map((o) => (o.id === orderId ? res.order! : o)),
       }))
       showToast(`Order ${orderId} updated to ${nextStatus.replace(/_/g, ' ')}`)
     },
-    [showToast]
+    [state.orders, showToast]
   )
 
   const addReview = useCallback(

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { CheckCircle2, Info, Lock, ShieldCheck, Truck } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, Lock, ShieldCheck, Truck } from 'lucide-react'
 import { useStore } from '@/context/StoreContext'
+import { calculateOrderTotals, validateCheckout } from '@/lib/commerce'
 import { formatINR } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { ConditionBadge } from '@/components/product/ConditionBadge'
@@ -51,19 +52,48 @@ export function CheckoutPage() {
     )
   }
 
-  const itemPrice = acceptedOffer ? acceptedOffer.amount : product.price
-  const shippingFee = itemPrice >= 4999 ? 0 : 99
-  const totalAmount = itemPrice + shippingFee
+  if (currentUser.id === product.seller_id) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F6EBE4] text-[#8E5330]">
+          <AlertTriangle className="h-6 w-6" />
+        </div>
+        <h1 className="font-heading text-2xl font-bold text-[#20231F]">
+          You cannot buy your own listing
+        </h1>
+        <p className="text-sm text-[#77776F]">
+          Self-purchase is disabled. Manage this item from your Seller Dashboard instead.
+        </p>
+        <div className="flex justify-center gap-3 pt-2">
+          <Button variant="outline" onClick={() => navigate('/profile')}>
+            Go to Profile
+          </Button>
+          <Button onClick={() => navigate('/explore')}>Explore Other Items</Button>
+        </div>
+      </div>
+    )
+  }
+
+  const rawPrice = acceptedOffer ? acceptedOffer.amount : product.price
+  const { itemPrice, shippingFee, totalAmount } = calculateOrderTotals(rawPrice)
 
   const handleConfirmOrder = (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!fullName.trim() || !phone.trim() || !line1.trim() || !city.trim() || !pincode.trim()) {
-      setError('Please complete all required delivery address fields.')
-      return
-    }
-    if (!/^\d{6}$/.test(pincode.trim())) {
-      setError('Please enter a valid 6-digit Indian pincode.')
+
+    const check = validateCheckout({
+      buyerId: currentUser.id,
+      sellerId: product.seller_id,
+      productStatus: product.status,
+      fullName,
+      phone,
+      line1,
+      city,
+      pincode,
+    })
+
+    if (!check.ok) {
+      setError(check.error || 'Please check your delivery details.')
       return
     }
 
@@ -137,11 +167,14 @@ export function CheckoutPage() {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium">Mobile Number *</label>
+                <label className="mb-1 block text-xs font-medium">
+                  Indian Mobile Number *
+                </label>
                 <input
-                  type="text"
+                  type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98450 11223"
                   className="h-10 w-full rounded-[10px] border border-[#E8E6E0] px-3 text-sm focus:border-[#25352B] focus:outline-none"
                 />
               </div>

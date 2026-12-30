@@ -55,21 +55,22 @@ export function ProductCard({ product, className }: ProductCardProps) {
           </div>
         )}
 
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <div className="absolute left-2.5 top-2.5 pr-10">
           <ConditionBadge condition={product.condition} />
-          {discount && discount >= 20 && (
-            <span className="rounded-full bg-[#25352B] px-2 py-0.5 text-[10px] font-medium text-white">
-              {discount}% off
-            </span>
-          )}
         </div>
+
+        {discount && discount >= 20 && (
+          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#25352B]/90 px-2.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+            {discount}% off
+          </span>
+        )}
 
         <button
           type="button"
           onClick={handleWishlistClick}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
           className={cn(
-            'absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors cursor-pointer',
+            'absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-sm transition-colors cursor-pointer',
             wishlisted
               ? 'border-[#25352B] bg-[#25352B] text-white'
               : 'border-white/60 bg-white/85 text-[#20231F] hover:bg-white'
